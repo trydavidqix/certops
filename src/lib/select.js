@@ -150,3 +150,11 @@ export function recommendedCount(mode, available) {
   const target = { exam: 65, practice: 20, quick: 10, adaptive: 15 }[mode] || 20;
   return Math.max(1, Math.min(target, available));
 }
+
+/** Timer length for the actual planned session, shared by mode cards and quiz start. */
+export function sessionMinutes(cert, mode, count) {
+  if (mode === 'quick') return Math.max(2, count);
+  if (mode === 'practice') return 0;
+  const perQuestion = cert.defaultTimeMinutes / Math.max(1, recommendedCount('exam', 65));
+  return Math.max(5, Math.round(perQuestion * count));
+}

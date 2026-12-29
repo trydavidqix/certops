@@ -1,5 +1,5 @@
 import { CONTENT_MANIFEST } from '../data/manifest.generated.js';
-import { countByDifficulty, recommendedCount, DIFFICULTY_OPTIONS } from '../lib/select.js';
+import { countByDifficulty, filterByDifficulty, recommendedCount, sessionMinutes, DIFFICULTY_OPTIONS } from '../lib/select.js';
 import { quizPool, isTemplatedQuestion, isTemplatedCard } from '../lib/content-quality.js';
 import { deckStats } from '../lib/srs.js';
 import { getCertSummary, getDifficultyAccuracy } from '../lib/progress.js';
@@ -46,12 +46,19 @@ export function renderCertModule(state, content) {
     adaptive: pool.length
   };
 
+  // Use the same effective pool as startQuiz, including the fallback when the selected band is empty.
+  const sessionAvailable = filterByDifficulty(pool, difficulty).length;
+  const countForMode = mode => recommendedCount(adaptive ? 'adaptive' : mode, sessionAvailable);
+  const examCount = countForMode('exam');
+  const practiceCount = countForMode('practice');
+  const quickCount = countForMode('quick');
+
   const modes = [
     {
       id: 'exam',
       title: 'Exam Simulation',
       iconKey: 'play',
-      meta: `${recommendedCount('exam', available)} questions · ${cert.defaultTimeMinutes} min timer`,
+      meta: `${examCount} questions · ${sessionMinutes(cert, 'exam', examCount)} min timer`,
       desc: adaptive
         ? 'Timed, no feedback until you submit — and the difficulty silently tracks your accuracy.'
         : 'Timed, scored against the real passing threshold, with a domain-by-domain breakdown at the end.'
@@ -60,14 +67,14 @@ export function renderCertModule(state, content) {
       id: 'practice',
       title: 'Practice & Study',
       iconKey: 'help',
-      meta: `${recommendedCount('practice', available)} questions · untimed`,
+      meta: `${practiceCount} questions · untimed`,
       desc: 'Check each answer as you go and read the full architecture explanation before moving on.'
     },
     {
       id: 'quick',
       title: 'Quick Quiz',
       iconKey: 'bolt',
-      meta: `${recommendedCount('quick', available)} questions · ${recommendedCount('quick', available)} min`,
+      meta: `${quickCount} questions · ${sessionMinutes(cert, 'quick', quickCount)} min`,
       desc: 'A short, locked-in drill: answer, see the verdict immediately, no going back. Good for a coffee break.'
     }
   ];
